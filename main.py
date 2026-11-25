@@ -24,12 +24,15 @@ def main():
             "x" : random.randint(1,770),
             "y" : random.randint(1,570),
             "width" : 30,
-            "height" : 30
+            "height" : 30,
+            "vx" : random.randint(-150, 150),
+            "vy" : random.randint(-150, 150),
         })
 
         obj = objects[i]
         pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
-        
+
+    clock = pygame.time.Clock()
 
     for i in range (len(objects)):
         for j in range(i + 1, len(objects)):
@@ -46,6 +49,26 @@ def main():
                is_loop = False
 
         if is_loop:
+            screen.fill((0, 0, 0))
+            dt = clock.tick(60) / 1000.0
+            for obj in objects:
+                obj["x"] += obj["vx"] * dt
+                obj["y"] += obj["vy"] * dt
+                if (obj["x"] < 0):
+                    obj["x"] = 0
+                    obj["vx"] *= -1
+                elif (obj["x"] + obj["width"] > screen_width):
+                    obj["x"] = screen_width - obj["width"]
+                    obj["vx"] *= -1
+                if (obj["y"] < 0):
+                    obj["y"] = 0
+                    obj["vy"] *= -1
+                elif (obj["y"] + obj["height"] > screen_height):
+                    obj["y"] = screen_height - obj["height"]
+                    obj["vy"] *= -1
+
+                pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
+            
             pygame.display.flip()
 
     pygame.quit()

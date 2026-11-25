@@ -2,7 +2,7 @@ import pygame
 import random
 
 def create_objects(objects):
-    for i in range (10):
+    for i in range (50):
             objects.append({
                 "id" : i,
                 "x" : random.randint(1,770),
@@ -32,16 +32,21 @@ def update_objects(objects, dt, screen_width, screen_height):
             obj["y"] = screen_height - obj["height"]
             obj["vy"] *= -1
 
-def brute_force(objects, collision_set):
+def brute_force(objects, collision_set, collision_pairs):
     collision_set.clear()
+    collision_pairs.clear()
+    check_count = 0
     for i in range (len(objects)):
         for j in range(i + 1, len(objects)):
             obj1 = objects[i]
             obj2 = objects[j]
             is_colliding = check_aabb_collision(objects[i], objects[j])
+            check_count += 1
             if (is_colliding == True):
                 collision_set.add(obj1["id"])
                 collision_set.add(obj2["id"])
+                collision_pairs.add((obj1["id"], obj2["id"]))
+    return check_count
 
 def check_aabb_collision(A, B):
     if A["x"] + A["width"] >= B["x"] and A["x"] <= B["x"] + B["width"]:
@@ -62,6 +67,7 @@ def main():
 
     objects = []
     collision_set = set()
+    collision_pairs = set()
     
     ##random.seed(41)
     screen_width = 800
@@ -85,7 +91,9 @@ def main():
             update_objects(objects, dt, screen_width, screen_height)
 
             ## 충돌검사
-            brute_force(objects, collision_set)
+            check_count = brute_force(objects, collision_set, collision_pairs)
+            print(check_count)
+            print(collision_pairs)
 
             ## 색상 결정
             render_objects(screen, objects, collision_set)

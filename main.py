@@ -1,11 +1,60 @@
 import pygame
 import random
 
+def create_objects(objects):
+    for i in range (10):
+            objects.append({
+                "id" : i,
+                "x" : random.randint(1,770),
+                "y" : random.randint(1,570),
+                "width" : 30,
+                "height" : 30,
+                "vx" : random.randint(-150, 150),
+                "vy" : random.randint(-150, 150),
+            })
+
+def update_objects(objects, dt, screen_width, screen_height):
+    for obj in objects:
+        obj["x"] += obj["vx"] * dt
+        obj["y"] += obj["vy"] * dt
+
+        if (obj["x"] < 0):
+                obj["x"] = 0
+                obj["vx"] *= -1
+        elif (obj["x"] + obj["width"] > screen_width):
+            obj["x"] = screen_width - obj["width"]
+            obj["vx"] *= -1
+
+        if (obj["y"] < 0):
+            obj["y"] = 0
+            obj["vy"] *= -1
+        elif (obj["y"] + obj["height"] > screen_height):
+            obj["y"] = screen_height - obj["height"]
+            obj["vy"] *= -1
+
+def brute_force(objects, collision_set):
+    collision_set.clear()
+    for i in range (len(objects)):
+        for j in range(i + 1, len(objects)):
+            obj1 = objects[i]
+            obj2 = objects[j]
+            is_colliding = check_aabb_collision(objects[i], objects[j])
+            if (is_colliding == True):
+                collision_set.add(obj1["id"])
+                collision_set.add(obj2["id"])
+
 def check_aabb_collision(A, B):
     if A["x"] + A["width"] >= B["x"] and A["x"] <= B["x"] + B["width"]:
         if A["y"] + A["height"] >= B["y"] and A["y"] <= B["y"] + B["height"]:
             return True
     return False
+
+def render_objects(screen, objects, collision_set):
+    for obj in objects:
+        if obj["id"] in collision_set:
+            pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
+        else:
+            pygame.draw.rect(screen, (0, 0, 255), (obj["x"], obj["y"], obj["width"], obj["height"]))
 
 def main():
     ## 초기세팅
@@ -19,20 +68,7 @@ def main():
     screen_height = 600
     screen = pygame.display.set_mode((screen_width, screen_height))
 
-    for i in range (10):
-        objects.append({
-            "id" : i,
-            "x" : random.randint(1,770),
-            "y" : random.randint(1,570),
-            "width" : 30,
-            "height" : 30,
-            "vx" : random.randint(-150, 150),
-            "vy" : random.randint(-150, 150),
-        })
-
-        obj = objects[i]
-        ##pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
-
+    create_objects(objects)
     clock = pygame.time.Clock()
 
 ## 게임 루프
@@ -46,40 +82,13 @@ def main():
         if is_loop:
             screen.fill((0, 0, 0))
             dt = clock.tick(60) / 1000.0
-            for obj in objects:
-                obj["x"] += obj["vx"] * dt
-                obj["y"] += obj["vy"] * dt
-                if (obj["x"] < 0):
-                    obj["x"] = 0
-                    obj["vx"] *= -1
-                elif (obj["x"] + obj["width"] > screen_width):
-                    obj["x"] = screen_width - obj["width"]
-                    obj["vx"] *= -1
-                if (obj["y"] < 0):
-                    obj["y"] = 0
-                    obj["vy"] *= -1
-                elif (obj["y"] + obj["height"] > screen_height):
-                    obj["y"] = screen_height - obj["height"]
-                    obj["vy"] *= -1
+            update_objects(objects, dt, screen_width, screen_height)
 
             ## 충돌검사
-            collision_set.clear()
-            for i in range (len(objects)):
-                for j in range(i + 1, len(objects)):
-                    obj1 = objects[i]
-                    obj2 = objects[j]
-                    is_colliding = check_aabb_collision(objects[i], objects[j])
-                    if (is_colliding == True):
-                        collision_set.add(obj1["id"])
-                        collision_set.add(obj2["id"])
-                    print(f"{obj1['id']} - {obj2['id']} : {is_colliding}")
+            brute_force(objects, collision_set)
 
             ## 색상 결정
-            for obj in objects:
-                if obj["id"] in collision_set:
-                    pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
-                else:
-                    pygame.draw.rect(screen, (0, 0, 255), (obj["x"], obj["y"], obj["width"], obj["height"]))
+            render_objects(screen, objects, collision_set)
             
             pygame.display.flip()
 

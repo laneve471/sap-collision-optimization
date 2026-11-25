@@ -8,10 +8,11 @@ def check_aabb_collision(A, B):
     return False
 
 def main():
-    
+    ## 초기세팅
     pygame.init()
 
     objects = []
+    collision_set = set()
     
     ##random.seed(41)
     screen_width = 800
@@ -30,17 +31,11 @@ def main():
         })
 
         obj = objects[i]
-        pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
+        ##pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
 
     clock = pygame.time.Clock()
 
-    for i in range (len(objects)):
-        for j in range(i + 1, len(objects)):
-            obj1 = objects[i]
-            obj2 = objects[j]
-            is_colliding = check_aabb_collision(objects[i], objects[j])
-            print(f"{obj1['id']} - {obj2['id']} : {is_colliding}")
-
+## 게임 루프
     is_loop = True
 
     while is_loop:
@@ -67,7 +62,24 @@ def main():
                     obj["y"] = screen_height - obj["height"]
                     obj["vy"] *= -1
 
-                pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
+            ## 충돌검사
+            collision_set.clear()
+            for i in range (len(objects)):
+                for j in range(i + 1, len(objects)):
+                    obj1 = objects[i]
+                    obj2 = objects[j]
+                    is_colliding = check_aabb_collision(objects[i], objects[j])
+                    if (is_colliding == True):
+                        collision_set.add(obj1["id"])
+                        collision_set.add(obj2["id"])
+                    print(f"{obj1['id']} - {obj2['id']} : {is_colliding}")
+
+            ## 색상 결정
+            for obj in objects:
+                if obj["id"] in collision_set:
+                    pygame.draw.rect(screen, (255, 0, 0), (obj["x"], obj["y"], obj["width"], obj["height"]))
+                else:
+                    pygame.draw.rect(screen, (0, 0, 255), (obj["x"], obj["y"], obj["width"], obj["height"]))
             
             pygame.display.flip()
 

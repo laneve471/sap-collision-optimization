@@ -54,23 +54,49 @@ def check_aabb_collision(A, B):
             return True
     return False
 
-def basic_sap(endpoints, objects, collision_set_sap, collision_pairs_sap):
-    endpoints.clear()
+def basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap):
+    endpoints_bsap.clear()
     active_set = set()
     candidate_pairs = set()
 
     for obj in objects:
-        endpoints.append({
+        endpoints_bsap.append({
             "id" : obj["id"],
             "x" : obj["x"],
             "is_min" : True
         })
-        endpoints.append({
+        endpoints_bsap.append({
             "id" : obj["id"],
             "x" : obj["x"] + obj["width"],
             "is_min" : False
         })
-    endpoints.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+    endpoints_bsap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+
+    sweep(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
+
+def incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap):
+    for p in endpoints_isap:
+        obj_id = p["id"]
+        if p["is_min"] == True:
+            p["x"] = objects[obj_id]["x"]
+        else:
+            p["x"] = objects[obj_id]["x"] + objects[obj_id]["width"]
+    #test = endpoints_isap.copy()
+    #expected = sorted(endpoints_isap, key=lambda obj: (obj["x"], not obj["is_min"]))
+
+    for i in range(1, len(endpoints_isap)):
+        while (endpoints_isap[i]["x"], not endpoints_isap[i]["is_min"]) < (endpoints_isap[i-1]["x"], not endpoints_isap[i-1]["is_min"]):
+            endpoints_isap[i], endpoints_isap[i-1] = endpoints_isap[i-1], endpoints_isap[i]
+            i -= 1
+            if i == 0: break
+    #print(test == endpoints_isap)
+    #print(expected == endpoints_isap)
+
+    sweep(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+
+def sweep(endpoints, objects, collision_set_sap, collision_pairs_sap):
+    active_set = set()
+    candidate_pairs = set()
 
     for p in endpoints:
         if (p["is_min"] == False):
@@ -88,6 +114,7 @@ def basic_sap(endpoints, objects, collision_set_sap, collision_pairs_sap):
             collision_set_sap.add(id1)
             collision_set_sap.add(id2)
             collision_pairs_sap.add((id1, id2))
+    
 
 def render_objects(screen, objects, collision_set):
     for obj in objects:
@@ -101,7 +128,7 @@ def main():
     pygame.init()
 
     objects = []
-    endpoints = []
+    endpoints_bsap = []
     
     ##random.seed(41)
     screen_width = 800
@@ -110,6 +137,22 @@ def main():
 
     create_objects(objects)
     clock = pygame.time.Clock()
+
+    ## iSAP
+    endpoints_isap = []
+
+    for obj in objects:
+        endpoints_isap.append({
+            "id" : obj["id"],
+            "x" : obj["x"],
+            "is_min" : True
+        })
+        endpoints_isap.append({
+            "id" : obj["id"],
+            "x" : obj["x"] + obj["width"],
+            "is_min" : False
+        })
+    endpoints_isap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
 
 ## 게임 루프
     is_loop = True
@@ -124,8 +167,11 @@ def main():
             collision_set_bf = set()
             collision_pairs_bf = set()
 
-            collision_set_sap = set()
-            collision_pairs_sap = set()
+            collision_set_bsap = set()
+            collision_pairs_bsap = set()
+
+            collision_set_isap = set()
+            collision_pairs_isap = set()
 
             screen.fill((0, 0, 0))
             dt = clock.tick(60) / 1000.0
@@ -137,29 +183,13 @@ def main():
             ##print(collision_pairs)
 
             # SAP
-            basic_sap(endpoints, objects, collision_set_sap, collision_pairs_sap)
-            
+            basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
+            incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
 
-            print(collision_pairs_bf == collision_pairs_sap)
-
-            #for a in candidate_pairs:
-                #print(a)
-            #print(len(endpoints))
-            #print(len(candidate_pairs))
-            #print(len(collision_pairs))
-                
-
-
-
-
-            # print(len(endpoints))
-            # for i in range(len(endpoints)):
-            #     for j in range(i+1, len(endpoints)):
-            #         if (endpoints[i]["id"] == endpoints[j]["id"]):
-            #             print (endpoints[j]["x"] - endpoints[i]["x"])
+            print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
 
             ## 색상 결정
-            render_objects(screen, objects, collision_set_sap)
+            render_objects(screen, objects, collision_set_bsap)
             
             pygame.display.flip()
 

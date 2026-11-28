@@ -54,6 +54,41 @@ def check_aabb_collision(A, B):
             return True
     return False
 
+def basic_sap(endpoints, objects, collision_set_sap, collision_pairs_sap):
+    endpoints.clear()
+    active_set = set()
+    candidate_pairs = set()
+
+    for obj in objects:
+        endpoints.append({
+            "id" : obj["id"],
+            "x" : obj["x"],
+            "is_min" : True
+        })
+        endpoints.append({
+            "id" : obj["id"],
+            "x" : obj["x"] + obj["width"],
+            "is_min" : False
+        })
+    endpoints.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+
+    for p in endpoints:
+        if (p["is_min"] == False):
+            active_set.remove(p["id"])
+        else:
+            for a in active_set:
+                b = p["id"]
+                candidate_pairs.add((min(a, b), max(a, b)))
+            active_set.add(p["id"])
+
+    for id1, id2 in candidate_pairs:
+        obj1 = objects[id1]
+        obj2 = objects[id2]
+        if obj1["y"] + obj1["height"] >= obj2["y"] and obj1["y"] <= obj2["y"] + obj2["height"]:
+            collision_set_sap.add(id1)
+            collision_set_sap.add(id2)
+            collision_pairs_sap.add((id1, id2))
+
 def render_objects(screen, objects, collision_set):
     for obj in objects:
         if obj["id"] in collision_set:
@@ -66,8 +101,7 @@ def main():
     pygame.init()
 
     objects = []
-    collision_set = set()
-    collision_pairs = set()
+    endpoints = []
     
     ##random.seed(41)
     screen_width = 800
@@ -86,17 +120,46 @@ def main():
                is_loop = False
 
         if is_loop:
+            ## 초기화
+            collision_set_bf = set()
+            collision_pairs_bf = set()
+
+            collision_set_sap = set()
+            collision_pairs_sap = set()
+
             screen.fill((0, 0, 0))
             dt = clock.tick(60) / 1000.0
             update_objects(objects, dt, screen_width, screen_height)
 
             ## 충돌검사
-            check_count = brute_force(objects, collision_set, collision_pairs)
-            print(check_count)
-            print(collision_pairs)
+            check_count = brute_force(objects, collision_set_bf, collision_pairs_bf)
+            ##print(check_count)
+            ##print(collision_pairs)
+
+            # SAP
+            basic_sap(endpoints, objects, collision_set_sap, collision_pairs_sap)
+            
+
+            print(collision_pairs_bf == collision_pairs_sap)
+
+            #for a in candidate_pairs:
+                #print(a)
+            #print(len(endpoints))
+            #print(len(candidate_pairs))
+            #print(len(collision_pairs))
+                
+
+
+
+
+            # print(len(endpoints))
+            # for i in range(len(endpoints)):
+            #     for j in range(i+1, len(endpoints)):
+            #         if (endpoints[i]["id"] == endpoints[j]["id"]):
+            #             print (endpoints[j]["x"] - endpoints[i]["x"])
 
             ## 색상 결정
-            render_objects(screen, objects, collision_set)
+            render_objects(screen, objects, collision_set_sap)
             
             pygame.display.flip()
 

@@ -55,9 +55,10 @@ def check_aabb_collision(A, B):
             return True
     return False
 
-def basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap):
-    endpoints_bsap.clear()
-
+def basic_sap(objects, collision_set_bsap, collision_pairs_bsap):
+    ## endpoint 생성
+    endpoints_bsap = []
+    t0 = time.perf_counter()
     for obj in objects:
         endpoints_bsap.append({
             "id" : obj["id"],
@@ -69,32 +70,40 @@ def basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
             "x" : obj["x"] + obj["width"],
             "is_min" : False
         })
+
+    ## 정렬
+    t1 = time.perf_counter()
     endpoints_bsap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+    ## sweep 및 충돌 판정
+    t2 = time.perf_counter()
     check_count = sweep(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
-    return check_count
+    t3 = time.perf_counter()
+    return check_count, t0, t1, t2, t3
 
 def incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap):
     swap_count = 0
+    ## endpoint 갱신
+    t0 = time.perf_counter()
     for p in endpoints_isap:
         obj_id = p["id"]
         if p["is_min"] == True:
             p["x"] = objects[obj_id]["x"]
         else:
             p["x"] = objects[obj_id]["x"] + objects[obj_id]["width"]
-    #test = endpoints_isap.copy()
-    #expected = sorted(endpoints_isap, key=lambda obj: (obj["x"], not obj["is_min"]))
 
+    ## 정렬
+    t1 = time.perf_counter()
     for i in range(1, len(endpoints_isap)):
         while (endpoints_isap[i]["x"], not endpoints_isap[i]["is_min"]) < (endpoints_isap[i-1]["x"], not endpoints_isap[i-1]["is_min"]):
             endpoints_isap[i], endpoints_isap[i-1] = endpoints_isap[i-1], endpoints_isap[i]
             swap_count += 1
             i -= 1
             if i == 0: break
-    #print(test == endpoints_isap)
-    #print(expected == endpoints_isap)
-
+    ## sweep 및 충돌 판정
+    t2 = time.perf_counter()
     check_count = sweep(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
-    return check_count, swap_count
+    t3 = time.perf_counter()
+    return check_count, swap_count, t0, t1, t2, t3
 
 def sweep(endpoints, objects, collision_set_sap, collision_pairs_sap):
     active_set = set()
@@ -118,7 +127,6 @@ def sweep(endpoints, objects, collision_set_sap, collision_pairs_sap):
             collision_pairs_sap.add((id1, id2))
 
     return len(candidate_pairs)
-    
 
 def render_objects(screen, objects, collision_set):
     for obj in objects:
@@ -132,7 +140,7 @@ def main():
     pygame.init()
 
     objects = []
-    endpoints_bsap = []
+    endpoints_isap = []
     
     ##random.seed(41)
     screen_width = 800
@@ -141,9 +149,6 @@ def main():
 
     create_objects(objects)
     clock = pygame.time.Clock()
-
-    ## iSAP
-    endpoints_isap = []
 
     for obj in objects:
         endpoints_isap.append({
@@ -183,29 +188,44 @@ def main():
 
             ## 충돌검사
             start = time.perf_counter()
-            check_count = brute_force(objects, collision_set_bf, collision_pairs_bf)
+            check_count_bf = brute_force(objects, collision_set_bf, collision_pairs_bf)
             end = time.perf_counter()
-            elapsed = end - start
-            print(f"bf : {elapsed * 1000:.4f} ms")
-            print(f"count : {check_count}")
-
-            ##print(collision_pairs)
-
-            # SAP
-            start = time.perf_counter()
-            check_count = basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
-            end = time.perf_counter()
-            elapsed = end - start
-            print(f"bsap : {elapsed * 1000:.4f} ms")
-            print(f"count : {check_count}")
+            elapsed_bf = end - start
 
             start = time.perf_counter()
-            check_count, sweep_count = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+            check_count_bsap, t0, t1, t2, t3 = basic_sap(objects, collision_set_bsap, collision_pairs_bsap)
             end = time.perf_counter()
-            elapsed = end - start
-            print(f"isap : {elapsed * 1000:.4f} ms")
-            print(f"count : {check_count}")
-            print(f"sweep : {sweep_count}")
+            elapsed_bsap = end - start
+            build_time_bsap = t1 - t0
+            sort_time_bsap = t2 - t1
+            sweep_time_bsap = t3 - t2
+
+            start = time.perf_counter()
+            check_count, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+            end = time.perf_counter()
+            elapsed_isap = end - start
+            build_time_isap = t1 - t0
+            sort_time_isap = t2 - t1
+            sweep_time_isap = t3 - t2
+
+            print("========== Frame 1 ==========")
+            print("---bf---")
+            print(f"Total Time      : {elapsed_bf * 1000:.4f} ms")
+            print(f"Check Count     : {check_count_bf}")
+            print("---bsap---")
+            print(f"Total Time      : {elapsed_bsap * 1000:.4f} ms")
+            print(f"Check Count     : {check_count_bsap}")
+            print(f"Endpoint Build  : {build_time_bsap * 1000:.4f}")
+            print(f"Sorting         : {sort_time_bsap * 1000:.4f}")
+            print(f"Sweep           : {sweep_time_bsap * 1000:.4f}")
+            print("---isap---")
+            print(f"Total Time      : {elapsed_isap * 1000:.4f} ms")
+            print(f"Check Count     : {check_count}")
+            print(f"Swap Count      : {swap_count}")
+            print(f"Endpoint Update : {build_time_isap * 1000:.4f}")
+            print(f"Sorting         : {sort_time_isap * 1000:.4f}")
+            print(f"Sweep           : {sweep_time_isap * 1000:.4f}")
+
 
             print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
 

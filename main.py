@@ -1,5 +1,6 @@
 import pygame
 import random
+import time
 
 def create_objects(objects):
     for i in range (50):
@@ -56,8 +57,6 @@ def check_aabb_collision(A, B):
 
 def basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap):
     endpoints_bsap.clear()
-    active_set = set()
-    candidate_pairs = set()
 
     for obj in objects:
         endpoints_bsap.append({
@@ -71,10 +70,11 @@ def basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
             "is_min" : False
         })
     endpoints_bsap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
-
-    sweep(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
+    check_count = sweep(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
+    return check_count
 
 def incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap):
+    swap_count = 0
     for p in endpoints_isap:
         obj_id = p["id"]
         if p["is_min"] == True:
@@ -87,12 +87,14 @@ def incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs
     for i in range(1, len(endpoints_isap)):
         while (endpoints_isap[i]["x"], not endpoints_isap[i]["is_min"]) < (endpoints_isap[i-1]["x"], not endpoints_isap[i-1]["is_min"]):
             endpoints_isap[i], endpoints_isap[i-1] = endpoints_isap[i-1], endpoints_isap[i]
+            swap_count += 1
             i -= 1
             if i == 0: break
     #print(test == endpoints_isap)
     #print(expected == endpoints_isap)
 
-    sweep(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+    check_count = sweep(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+    return check_count, swap_count
 
 def sweep(endpoints, objects, collision_set_sap, collision_pairs_sap):
     active_set = set()
@@ -114,6 +116,8 @@ def sweep(endpoints, objects, collision_set_sap, collision_pairs_sap):
             collision_set_sap.add(id1)
             collision_set_sap.add(id2)
             collision_pairs_sap.add((id1, id2))
+
+    return len(candidate_pairs)
     
 
 def render_objects(screen, objects, collision_set):
@@ -178,15 +182,33 @@ def main():
             update_objects(objects, dt, screen_width, screen_height)
 
             ## 충돌검사
+            start = time.perf_counter()
             check_count = brute_force(objects, collision_set_bf, collision_pairs_bf)
-            ##print(check_count)
+            end = time.perf_counter()
+            elapsed = end - start
+            print(f"bf : {elapsed * 1000:.4f} ms")
+            print(f"count : {check_count}")
+
             ##print(collision_pairs)
 
             # SAP
-            basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
-            incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+            start = time.perf_counter()
+            check_count = basic_sap(endpoints_bsap, objects, collision_set_bsap, collision_pairs_bsap)
+            end = time.perf_counter()
+            elapsed = end - start
+            print(f"bsap : {elapsed * 1000:.4f} ms")
+            print(f"count : {check_count}")
+
+            start = time.perf_counter()
+            check_count, sweep_count = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+            end = time.perf_counter()
+            elapsed = end - start
+            print(f"isap : {elapsed * 1000:.4f} ms")
+            print(f"count : {check_count}")
+            print(f"sweep : {sweep_count}")
 
             print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
+
 
             ## 색상 결정
             render_objects(screen, objects, collision_set_bsap)

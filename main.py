@@ -141,6 +141,28 @@ def main():
 
     objects = []
     endpoints_isap = []
+
+    metrics_bf = {
+        "total_time": [],
+        "check_count": []
+    }
+
+    metrics_bsap = {
+        "total_time": [],
+        "check_count": [],
+        "build_time": [],
+        "sort_time": [],
+        "sweep_time": []
+    }
+
+    metrics_isap = {
+        "total_time": [],
+        "check_count": [],
+        "update_time": [],
+        "sort_time": [],
+        "sweep_time": [],
+        "swap_count": []
+    }
     
     ##random.seed(41)
     screen_width = 800
@@ -165,6 +187,7 @@ def main():
 
 ## 게임 루프
     is_loop = True
+    frame_count = 0
 
     while is_loop:
         for event in pygame.event.get():
@@ -172,6 +195,7 @@ def main():
                is_loop = False
 
         if is_loop:
+            frame_count += 1
             ## 초기화
             collision_set_bf = set()
             collision_pairs_bf = set()
@@ -190,44 +214,52 @@ def main():
             start = time.perf_counter()
             check_count_bf = brute_force(objects, collision_set_bf, collision_pairs_bf)
             end = time.perf_counter()
-            elapsed_bf = end - start
+            #elapsed_bf = end - start
+            metrics_bf["total_time"].append(end - start)
+            metrics_bf["check_count"].append(check_count_bf)
 
             start = time.perf_counter()
             check_count_bsap, t0, t1, t2, t3 = basic_sap(objects, collision_set_bsap, collision_pairs_bsap)
             end = time.perf_counter()
-            elapsed_bsap = end - start
-            build_time_bsap = t1 - t0
-            sort_time_bsap = t2 - t1
-            sweep_time_bsap = t3 - t2
+            #elapsed_bsap = end - start
+            metrics_bsap["total_time"].append(end - start)
+            metrics_bsap["check_count"].append(check_count_bsap)
+            metrics_bsap["build_time"].append(t1 - t0)
+            metrics_bsap["sort_time"].append(t2 - t1)
+            metrics_bsap["sweep_time"].append(t3 - t2)
+
 
             start = time.perf_counter()
             check_count, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
             end = time.perf_counter()
-            elapsed_isap = end - start
-            build_time_isap = t1 - t0
-            sort_time_isap = t2 - t1
-            sweep_time_isap = t3 - t2
+            #elapsed_isap = end - start
+            metrics_isap["total_time"].append(end - start)
+            metrics_isap["check_count"].append(check_count)
+            metrics_isap["update_time"].append(t1 - t0)
+            metrics_isap["sort_time"].append(t2 - t1)
+            metrics_isap["sweep_time"].append(t3 - t2)
+            metrics_isap["swap_count"].append(swap_count)
 
-            print("========== Frame 1 ==========")
-            print("---bf---")
-            print(f"Total Time      : {elapsed_bf * 1000:.4f} ms")
-            print(f"Check Count     : {check_count_bf}")
-            print("---bsap---")
-            print(f"Total Time      : {elapsed_bsap * 1000:.4f} ms")
-            print(f"Check Count     : {check_count_bsap}")
-            print(f"Endpoint Build  : {build_time_bsap * 1000:.4f}")
-            print(f"Sorting         : {sort_time_bsap * 1000:.4f}")
-            print(f"Sweep           : {sweep_time_bsap * 1000:.4f}")
-            print("---isap---")
-            print(f"Total Time      : {elapsed_isap * 1000:.4f} ms")
-            print(f"Check Count     : {check_count}")
-            print(f"Swap Count      : {swap_count}")
-            print(f"Endpoint Update : {build_time_isap * 1000:.4f}")
-            print(f"Sorting         : {sort_time_isap * 1000:.4f}")
-            print(f"Sweep           : {sweep_time_isap * 1000:.4f}")
+            #print("========== Frame 1 ==========")
+
+            # print(f"Total Time      : {elapsed_bf * 1000:.4f} ms")
+            # print(f"Check Count     : {check_count_bf}")
+            # print("---bsap---")
+            # print(f"Total Time      : {elapsed_bsap * 1000:.4f} ms")
+            # print(f"Check Count     : {check_count_bsap}")
+            # print(f"Endpoint Build  : {build_time_bsap * 1000:.4f}")
+            # print(f"Sorting         : {sort_time_bsap * 1000:.4f}")
+            # print(f"Sweep           : {sweep_time_bsap * 1000:.4f}")
+            # print("---isap---")
+            # print(f"Total Time      : {elapsed_isap * 1000:.4f} ms")
+            # print(f"Check Count     : {check_count}")
+            # print(f"Swap Count      : {swap_count}")
+            # print(f"Endpoint Update : {build_time_isap * 1000:.4f}")
+            # print(f"Sorting         : {sort_time_isap * 1000:.4f}")
+            # print(f"Sweep           : {sweep_time_isap * 1000:.4f}")
 
 
-            print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
+            #print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
 
 
             ## 색상 결정
@@ -235,6 +267,23 @@ def main():
             
             pygame.display.flip()
 
+    print(f"Frame Count     : {frame_count}")
+    print("---bf---")
+    print(f"Total Time      : {sum(metrics_bf['total_time']) / len(metrics_bf['total_time']) * 1000:.4f} ms")
+    print(f"Check Count     : {sum(metrics_bf['check_count']) / len(metrics_bf['check_count'])}")
+    print("---bsap---")
+    print(f"Total Time      : {sum(metrics_bsap['total_time']) / len(metrics_bsap['total_time']) * 1000:.4f} ms")
+    print(f"Check Count     : {sum(metrics_bsap['check_count']) / len(metrics_bsap['check_count'])}")
+    print(f"Endpoint Build  : {sum(metrics_bsap['build_time']) / len(metrics_bsap['build_time']) * 1000:.4f}")
+    print(f"Sorting         : {sum(metrics_bsap['sort_time']) / len(metrics_bsap['sort_time']) * 1000:.4f}")
+    print(f"Sweep           : {sum(metrics_bsap['sweep_time']) / len(metrics_bsap['sweep_time']) * 1000:.4f}")
+    print("---isap---")
+    print(f"Total Time      : {sum(metrics_isap['total_time']) / len(metrics_isap['total_time']) * 1000:.4f} ms")
+    print(f"Check Count     : {sum(metrics_isap['check_count']) / len(metrics_isap['check_count'])}")
+    print(f"Endpoint Update : {sum(metrics_isap['update_time']) / len(metrics_isap['update_time']) * 1000:.4f}")
+    print(f"Sorting         : {sum(metrics_isap['sort_time']) / len(metrics_isap['sort_time']) * 1000:.4f}")
+    print(f"Sweep           : {sum(metrics_isap['sweep_time']) / len(metrics_isap['sweep_time']) * 1000:.4f}")
+    print(f"Swap Count      : {sum(metrics_isap['swap_count']) / len(metrics_isap['swap_count'])}")
     pygame.quit()
 
 if __name__ == "__main__":

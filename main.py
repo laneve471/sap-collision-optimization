@@ -1,6 +1,8 @@
 import pygame
 import random
 import time
+import csv
+import os
 
 object_count = 50
 max_speed = 150
@@ -146,6 +148,15 @@ def render_objects(screen, objects, collision_set):
         else:
             pygame.draw.rect(screen, (0, 0, 255), (obj["x"], obj["y"], obj["width"], obj["height"]))
 
+def calculate_average(metrics):
+    result = {}
+    for key, values in metrics.items():
+        average = sum(values) / len(values)
+        if key.endswith("_time"):
+            average *= 1000
+        result[key] = average
+    return result
+
 def main():
     ## 초기세팅
     pygame.init()
@@ -276,23 +287,43 @@ def main():
             
             pygame.display.flip()
 
+    averages_bf = calculate_average(metrics_bf)
+    averages_bsap = calculate_average(metrics_bsap)
+    averages_isap = calculate_average(metrics_isap)
+
     print(f"Frame Count     : {frame_count}")
     print("---bf---")
-    print(f"Total Time      : {sum(metrics_bf['total_time']) / len(metrics_bf['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_bf['check_count']) / len(metrics_bf['check_count']):.2f}")
+    print(f"Total Time      : {averages_bf['total_time']:.4f} ms")
+    print(f"Check Count     : {averages_bf['check_count']:.2f}")
     print("---bsap---")
-    print(f"Total Time      : {sum(metrics_bsap['total_time']) / len(metrics_bsap['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_bsap['check_count']) / len(metrics_bsap['check_count']):.2f}")
-    print(f"Endpoint Build  : {sum(metrics_bsap['build_time']) / len(metrics_bsap['build_time']) * 1000:.4f}")
-    print(f"Sorting         : {sum(metrics_bsap['sort_time']) / len(metrics_bsap['sort_time']) * 1000:.4f}")
-    print(f"Sweep           : {sum(metrics_bsap['sweep_time']) / len(metrics_bsap['sweep_time']) * 1000:.4f}")
+    print(f"Total Time      : {averages_bsap['total_time']:.4f} ms")
+    print(f"Check Count     : {averages_bsap['check_count']:.2f}")
+    print(f"Endpoint Build  : {averages_bsap['build_time']:.4f} ms")
+    print(f"Sorting         : {averages_bsap['sort_time']:.4f} ms")
+    print(f"Sweep           : {averages_bsap['sweep_time']:.4f} ms")
     print("---isap---")
-    print(f"Total Time      : {sum(metrics_isap['total_time']) / len(metrics_isap['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_isap['check_count']) / len(metrics_isap['check_count']):.2f}")
-    print(f"Endpoint Update : {sum(metrics_isap['update_time']) / len(metrics_isap['update_time']) * 1000:.4f}")
-    print(f"Sorting         : {sum(metrics_isap['sort_time']) / len(metrics_isap['sort_time']) * 1000:.4f}")
-    print(f"Sweep           : {sum(metrics_isap['sweep_time']) / len(metrics_isap['sweep_time']) * 1000:.4f}")
-    print(f"Swap Count      : {sum(metrics_isap['swap_count']) / len(metrics_isap['swap_count']):.2f}")
+    print(f"Total Time      : {averages_isap['total_time']:.4f} ms")
+    print(f"Check Count     : {averages_isap['check_count']:.2f}")
+    print(f"Endpoint Update : {averages_isap['update_time']:.4f} ms")
+    print(f"Sorting         : {averages_isap['sort_time']:.4f} ms")
+    print(f"Sweep           : {averages_isap['sweep_time']:.4f} ms")
+    print(f"Swap Count      : {averages_isap['swap_count']:.2f}")
+
+    is_csv_exist = os.path.exists("final_result.csv")
+    with open("final_result.csv", "a", newline="") as f:
+        writer = csv.writer(f)
+        if (is_csv_exist == False): 
+            writer.writerow([
+                "object_count", "max_speed", "frame_count", "seed",
+                "bf_total_time_ms", "bf_check_count",
+                "bsap_total_time_ms", "bsap_check_count", "bsap_build_time_ms", "bsap_sort_time_ms", "bsap_sweep_time_ms",
+                "isap_total_time_ms", "isap_check_count", "isap_update_time_ms", "isap_sort_time_ms", "isap_sweep_time_ms", "isap_swap_count"
+            ]) 
+        
+        writer.writerow([object_count, max_speed, frame_count, seed]
+                         + list(averages_bf.values()) + list(averages_bsap.values()) + list(averages_isap.values()))
+
+    print(os.path.abspath("final_result.csv"))
     pygame.quit()
 
 if __name__ == "__main__":

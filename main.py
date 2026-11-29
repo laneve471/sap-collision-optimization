@@ -2,16 +2,27 @@ import pygame
 import random
 import time
 
+object_count = 50
+max_speed = 150
+sample_frames = 500
+seed = 2022105597
+target_fps = 60
+fixed_dt = 1/60
+screen_width = 800
+screen_height = 600
+object_width = 30
+object_height = 30
+
 def create_objects(objects):
-    for i in range (50):
+    for i in range (object_count):
             objects.append({
                 "id" : i,
-                "x" : random.randint(1,770),
-                "y" : random.randint(1,570),
-                "width" : 30,
-                "height" : 30,
-                "vx" : random.randint(-150, 150),
-                "vy" : random.randint(-150, 150),
+                "x" : random.randint(1,screen_width - object_width),
+                "y" : random.randint(1,screen_height - object_height),
+                "width" : object_width,
+                "height" : object_height,
+                "vx" : random.randint(-max_speed, max_speed),
+                "vy" : random.randint(-max_speed, max_speed),
             })
 
 def update_objects(objects, dt, screen_width, screen_height):
@@ -164,9 +175,7 @@ def main():
         "swap_count": []
     }
     
-    ##random.seed(41)
-    screen_width = 800
-    screen_height = 600
+    random.seed(seed)
     screen = pygame.display.set_mode((screen_width, screen_height))
 
     create_objects(objects)
@@ -189,7 +198,7 @@ def main():
     is_loop = True
     frame_count = 0
 
-    while is_loop:
+    while is_loop and frame_count < sample_frames:
         for event in pygame.event.get():
            if event.type == pygame.QUIT:
                is_loop = False
@@ -207,8 +216,8 @@ def main():
             collision_pairs_isap = set()
 
             screen.fill((0, 0, 0))
-            dt = clock.tick(60) / 1000.0
-            update_objects(objects, dt, screen_width, screen_height)
+            clock.tick(target_fps)
+            update_objects(objects, fixed_dt, screen_width, screen_height)
 
             ## 충돌검사
             start = time.perf_counter()
@@ -259,7 +268,7 @@ def main():
             # print(f"Sweep           : {sweep_time_isap * 1000:.4f}")
 
 
-            #print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
+            print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap)
 
 
             ## 색상 결정
@@ -270,20 +279,20 @@ def main():
     print(f"Frame Count     : {frame_count}")
     print("---bf---")
     print(f"Total Time      : {sum(metrics_bf['total_time']) / len(metrics_bf['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_bf['check_count']) / len(metrics_bf['check_count'])}")
+    print(f"Check Count     : {sum(metrics_bf['check_count']) / len(metrics_bf['check_count']):.2f}")
     print("---bsap---")
     print(f"Total Time      : {sum(metrics_bsap['total_time']) / len(metrics_bsap['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_bsap['check_count']) / len(metrics_bsap['check_count'])}")
+    print(f"Check Count     : {sum(metrics_bsap['check_count']) / len(metrics_bsap['check_count']):.2f}")
     print(f"Endpoint Build  : {sum(metrics_bsap['build_time']) / len(metrics_bsap['build_time']) * 1000:.4f}")
     print(f"Sorting         : {sum(metrics_bsap['sort_time']) / len(metrics_bsap['sort_time']) * 1000:.4f}")
     print(f"Sweep           : {sum(metrics_bsap['sweep_time']) / len(metrics_bsap['sweep_time']) * 1000:.4f}")
     print("---isap---")
     print(f"Total Time      : {sum(metrics_isap['total_time']) / len(metrics_isap['total_time']) * 1000:.4f} ms")
-    print(f"Check Count     : {sum(metrics_isap['check_count']) / len(metrics_isap['check_count'])}")
+    print(f"Check Count     : {sum(metrics_isap['check_count']) / len(metrics_isap['check_count']):.2f}")
     print(f"Endpoint Update : {sum(metrics_isap['update_time']) / len(metrics_isap['update_time']) * 1000:.4f}")
     print(f"Sorting         : {sum(metrics_isap['sort_time']) / len(metrics_isap['sort_time']) * 1000:.4f}")
     print(f"Sweep           : {sum(metrics_isap['sweep_time']) / len(metrics_isap['sweep_time']) * 1000:.4f}")
-    print(f"Swap Count      : {sum(metrics_isap['swap_count']) / len(metrics_isap['swap_count'])}")
+    print(f"Swap Count      : {sum(metrics_isap['swap_count']) / len(metrics_isap['swap_count']):.2f}")
     pygame.quit()
 
 if __name__ == "__main__":

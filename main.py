@@ -15,6 +15,9 @@ screen_height = 600
 object_width = 30
 object_height = 30
 
+mode_list = ["BF", "BSAP", "ISAP", "IBSAP", "ALL"]
+mode = mode_list[4]
+
 def create_objects(objects):
     for i in range (object_count):
             objects.append({
@@ -222,28 +225,33 @@ def main():
     clock = pygame.time.Clock()
 
     for obj in objects:
-        endpoints_isap.append({
-            "id" : obj["id"],
-            "x" : obj["x"],
-            "is_min" : True
-        })
-        endpoints_isap.append({
-            "id" : obj["id"],
-            "x" : obj["x"] + obj["width"],
-            "is_min" : False
-        })
-        endpoints_ibsap.append({
-            "id" : obj["id"],
-            "x" : obj["x"],
-            "is_min" : True
-        })
-        endpoints_ibsap.append({
-            "id" : obj["id"],
-            "x" : obj["x"] + obj["width"],
-            "is_min" : False
-        })
-    endpoints_isap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
-    endpoints_ibsap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+        if mode in ("ISAP", "ALL"):
+            endpoints_isap.append({
+                "id" : obj["id"],
+                "x" : obj["x"],
+                "is_min" : True
+            })
+            endpoints_isap.append({
+                "id" : obj["id"],
+                "x" : obj["x"] + obj["width"],
+                "is_min" : False
+            })
+        if mode in ("IBSAP", "ALL"):
+            endpoints_ibsap.append({
+                "id" : obj["id"],
+                "x" : obj["x"],
+                "is_min" : True
+            })
+            endpoints_ibsap.append({
+                "id" : obj["id"],
+                "x" : obj["x"] + obj["width"],
+                "is_min" : False
+            })
+
+    if mode in ("ISAP", "ALL"):
+        endpoints_isap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
+    if mode in ("IBSAP", "ALL"):
+        endpoints_ibsap.sort(key=lambda obj: (obj["x"], not obj["is_min"]))
 
 ## 게임 루프
     is_loop = True
@@ -274,114 +282,126 @@ def main():
             update_objects(objects, fixed_dt, screen_width, screen_height)
 
             ## 충돌검사
-            start = time.perf_counter()
-            check_count_bf = brute_force(objects, collision_set_bf, collision_pairs_bf)
-            end = time.perf_counter()
-            #elapsed_bf = end - start
-            metrics_bf["total_time"].append(end - start)
-            metrics_bf["check_count"].append(check_count_bf)
+            if mode in ("BF", "ALL"):
+                start = time.perf_counter()
+                check_count_bf = brute_force(objects, collision_set_bf, collision_pairs_bf)
+                end = time.perf_counter()
+                metrics_bf["total_time"].append(end - start)
+                metrics_bf["check_count"].append(check_count_bf)
 
-            start = time.perf_counter()
-            check_count_bsap, t0, t1, t2, t3 = basic_sap(objects, collision_set_bsap, collision_pairs_bsap)
-            end = time.perf_counter()
-            #elapsed_bsap = end - start
-            metrics_bsap["total_time"].append(end - start)
-            metrics_bsap["check_count"].append(check_count_bsap)
-            metrics_bsap["build_time"].append(t1 - t0)
-            metrics_bsap["sort_time"].append(t2 - t1)
-            metrics_bsap["sweep_time"].append(t3 - t2)
+            if mode in ("BSAP", "ALL"):
+                start = time.perf_counter()
+                check_count_bsap, t0, t1, t2, t3 = basic_sap(objects, collision_set_bsap, collision_pairs_bsap)
+                end = time.perf_counter()
+                metrics_bsap["total_time"].append(end - start)
+                metrics_bsap["check_count"].append(check_count_bsap)
+                metrics_bsap["build_time"].append(t1 - t0)
+                metrics_bsap["sort_time"].append(t2 - t1)
+                metrics_bsap["sweep_time"].append(t3 - t2)
 
-            start = time.perf_counter()
-            check_count, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
-            end = time.perf_counter()
-            #elapsed_isap = end - start
-            metrics_isap["total_time"].append(end - start)
-            metrics_isap["check_count"].append(check_count)
-            metrics_isap["update_time"].append(t1 - t0)
-            metrics_isap["sort_time"].append(t2 - t1)
-            metrics_isap["sweep_time"].append(t3 - t2)
-            metrics_isap["swap_count"].append(swap_count)
+            if mode in ("ISAP", "ALL"):
+                start = time.perf_counter()
+                check_count, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+                end = time.perf_counter()
+                metrics_isap["total_time"].append(end - start)
+                metrics_isap["check_count"].append(check_count)
+                metrics_isap["update_time"].append(t1 - t0)
+                metrics_isap["sort_time"].append(t2 - t1)
+                metrics_isap["sweep_time"].append(t3 - t2)
+                metrics_isap["swap_count"].append(swap_count)
 
-            start = time.perf_counter()
-            check_count, t0, t1, t2, t3 = incremental_builtin_sap(endpoints_ibsap, objects, collision_set_ibsap, collision_pairs_ibsap)
-            end = time.perf_counter()
-            #elapsed_isap = end - start
-            metrics_ibsap["total_time"].append(end - start)
-            metrics_ibsap["check_count"].append(check_count)
-            metrics_ibsap["update_time"].append(t1 - t0)
-            metrics_ibsap["sort_time"].append(t2 - t1)
-            metrics_ibsap["sweep_time"].append(t3 - t2)
-            
+            if mode in ("IBSAP", "ALL"):
+                start = time.perf_counter()
+                check_count, t0, t1, t2, t3 = incremental_builtin_sap(endpoints_ibsap, objects, collision_set_ibsap, collision_pairs_ibsap)
+                end = time.perf_counter()
+                metrics_ibsap["total_time"].append(end - start)
+                metrics_ibsap["check_count"].append(check_count)
+                metrics_ibsap["update_time"].append(t1 - t0)
+                metrics_ibsap["sort_time"].append(t2 - t1)
+                metrics_ibsap["sweep_time"].append(t3 - t2)
 
-            #print("========== Frame 1 ==========")
-
-            # print(f"Total Time      : {elapsed_bf * 1000:.4f} ms")
-            # print(f"Check Count     : {check_count_bf}")
-            # print("---bsap---")
-            # print(f"Total Time      : {elapsed_bsap * 1000:.4f} ms")
-            # print(f"Check Count     : {check_count_bsap}")
-            # print(f"Endpoint Build  : {build_time_bsap * 1000:.4f}")
-            # print(f"Sorting         : {sort_time_bsap * 1000:.4f}")
-            # print(f"Sweep           : {sweep_time_bsap * 1000:.4f}")
-            # print("---isap---")
-            # print(f"Total Time      : {elapsed_isap * 1000:.4f} ms")
-            # print(f"Check Count     : {check_count}")
-            # print(f"Swap Count      : {swap_count}")
-            # print(f"Endpoint Update : {build_time_isap * 1000:.4f}")
-            # print(f"Sorting         : {sort_time_isap * 1000:.4f}")
-            # print(f"Sweep           : {sweep_time_isap * 1000:.4f}")
-
-
-            print (collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap == collision_pairs_ibsap)
+            if mode == "ALL":
+                print(collision_pairs_bf == collision_pairs_bsap == collision_pairs_isap == collision_pairs_ibsap)
 
 
             ## 색상 결정
-            render_objects(screen, objects, collision_set_bsap)
+
+            collision_set_dict = {
+                "BF": collision_set_bf,
+                "BSAP": collision_set_bsap,
+                "ISAP": collision_set_isap,
+                "IBSAP": collision_set_ibsap,
+                "ALL" : collision_set_ibsap
+            }
+            collision_set = collision_set_dict[mode]
+            render_objects(screen, objects, collision_set)
             
             pygame.display.flip()
 
-    averages_bf = calculate_average(metrics_bf)
-    averages_bsap = calculate_average(metrics_bsap)
-    averages_isap = calculate_average(metrics_isap)
-    averages_ibsap = calculate_average(metrics_ibsap)
+    averages_bf = dict.fromkeys([
+        "total_time", "check_count"
+    ])
+
+    averages_bsap = dict.fromkeys([
+        "total_time", "check_count", "build_time", "sort_time", "sweep_time"
+    ])
+
+    averages_isap = dict.fromkeys([
+        "total_time", "check_count", "update_time", "sort_time", "sweep_time", "swap_count"
+    ])
+
+    averages_ibsap = dict.fromkeys([
+        "total_time", "check_count", "update_time", "sort_time", "sweep_time"
+    ])
 
     print(f"Frame Count     : {frame_count}")
-    print("---bf---")
-    print(f"Total Time      : {averages_bf['total_time']:.4f} ms")
-    print(f"Check Count     : {averages_bf['check_count']:.2f}")
-    print("---bsap---")
-    print(f"Total Time      : {averages_bsap['total_time']:.4f} ms")
-    print(f"Check Count     : {averages_bsap['check_count']:.2f}")
-    print(f"Endpoint Build  : {averages_bsap['build_time']:.4f} ms")
-    print(f"Sorting         : {averages_bsap['sort_time']:.4f} ms")
-    print(f"Sweep           : {averages_bsap['sweep_time']:.4f} ms")
-    print("---isap---")
-    print(f"Total Time      : {averages_isap['total_time']:.4f} ms")
-    print(f"Check Count     : {averages_isap['check_count']:.2f}")
-    print(f"Endpoint Update : {averages_isap['update_time']:.4f} ms")
-    print(f"Sorting         : {averages_isap['sort_time']:.4f} ms")
-    print(f"Sweep           : {averages_isap['sweep_time']:.4f} ms")
-    print(f"Swap Count      : {averages_isap['swap_count']:.2f}")
-    print("---ibsap---")
-    print(f"Total Time      : {averages_ibsap['total_time']:.4f} ms")
-    print(f"Check Count     : {averages_ibsap['check_count']:.2f}")
-    print(f"Endpoint Update : {averages_ibsap['update_time']:.4f} ms")
-    print(f"Sorting         : {averages_ibsap['sort_time']:.4f} ms")
-    print(f"Sweep           : {averages_ibsap['sweep_time']:.4f} ms")
+    if mode in ("BF", "ALL"):
+        averages_bf.update(calculate_average(metrics_bf))
+        print("---bf---")
+        print(f"Total Time      : {averages_bf['total_time']:.4f} ms")
+        print(f"Check Count     : {averages_bf['check_count']:.2f}")
+
+    if mode in ("BSAP", "ALL"):
+        averages_bsap.update(calculate_average(metrics_bsap))
+        print("---bsap---")
+        print(f"Total Time      : {averages_bsap['total_time']:.4f} ms")
+        print(f"Check Count     : {averages_bsap['check_count']:.2f}")
+        print(f"Endpoint Build  : {averages_bsap['build_time']:.4f} ms")
+        print(f"Sorting         : {averages_bsap['sort_time']:.4f} ms")
+        print(f"Sweep           : {averages_bsap['sweep_time']:.4f} ms")
+
+    if mode in ("ISAP", "ALL"):
+        averages_isap.update(calculate_average(metrics_isap))
+        print("---isap---")
+        print(f"Total Time      : {averages_isap['total_time']:.4f} ms")
+        print(f"Check Count     : {averages_isap['check_count']:.2f}")
+        print(f"Endpoint Update : {averages_isap['update_time']:.4f} ms")
+        print(f"Sorting         : {averages_isap['sort_time']:.4f} ms")
+        print(f"Sweep           : {averages_isap['sweep_time']:.4f} ms")
+        print(f"Swap Count      : {averages_isap['swap_count']:.2f}")
+
+    if mode in ("IBSAP", "ALL"):
+        averages_ibsap.update(calculate_average(metrics_ibsap))
+        print("---ibsap---")
+        print(f"Total Time      : {averages_ibsap['total_time']:.4f} ms")
+        print(f"Check Count     : {averages_ibsap['check_count']:.2f}")
+        print(f"Endpoint Update : {averages_ibsap['update_time']:.4f} ms")
+        print(f"Sorting         : {averages_ibsap['sort_time']:.4f} ms")
+        print(f"Sweep           : {averages_ibsap['sweep_time']:.4f} ms")
 
     is_csv_exist = os.path.exists("final_result.csv")
     with open("final_result.csv", "a", newline="") as f:
         writer = csv.writer(f)
-        if (is_csv_exist == False): 
+        if is_csv_exist == False or os.path.getsize("final_result.csv") == 0: 
             writer.writerow([
-                "object_count", "max_speed", "frame_count", "seed",
+                "mode", "object_count", "max_speed", "frame_count", "seed",
                 "bf_total_time_ms", "bf_check_count",
                 "bsap_total_time_ms", "bsap_check_count", "bsap_build_time_ms", "bsap_sort_time_ms", "bsap_sweep_time_ms",
                 "isap_total_time_ms", "isap_check_count", "isap_update_time_ms", "isap_sort_time_ms", "isap_sweep_time_ms", "isap_swap_count",
                 "ibsap_total_time_ms", "ibsap_check_count", "ibsap_update_time_ms", "ibsap_sort_time_ms", "ibsap_sweep_time_ms"
             ]) 
         
-        writer.writerow([object_count, max_speed, frame_count, seed]
+        writer.writerow([mode, object_count, max_speed, frame_count, seed]
                          + list(averages_bf.values()) + list(averages_bsap.values()) + list(averages_isap.values()) + list(averages_ibsap.values()))
 
     print(os.path.abspath("final_result.csv"))

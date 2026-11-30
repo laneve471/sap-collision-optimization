@@ -239,6 +239,17 @@ def main():
             metrics_bf["check_count"].append(check_count_bf)
 
             start = time.perf_counter()
+            check_count_isap, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
+            end = time.perf_counter()
+            #elapsed_isap = end - start
+            metrics_isap["total_time"].append(end - start)
+            metrics_isap["check_count"].append(check_count_isap)
+            metrics_isap["update_time"].append(t1 - t0)
+            metrics_isap["sort_time"].append(t2 - t1)
+            metrics_isap["sweep_time"].append(t3 - t2)
+            metrics_isap["swap_count"].append(swap_count)
+
+            start = time.perf_counter()
             check_count_bsap, t0, t1, t2, t3 = basic_sap(objects, collision_set_bsap, collision_pairs_bsap)
             end = time.perf_counter()
             #elapsed_bsap = end - start
@@ -248,17 +259,6 @@ def main():
             metrics_bsap["sort_time"].append(t2 - t1)
             metrics_bsap["sweep_time"].append(t3 - t2)
 
-
-            start = time.perf_counter()
-            check_count, swap_count, t0, t1, t2, t3 = incremental_sap(endpoints_isap, objects, collision_set_isap, collision_pairs_isap)
-            end = time.perf_counter()
-            #elapsed_isap = end - start
-            metrics_isap["total_time"].append(end - start)
-            metrics_isap["check_count"].append(check_count)
-            metrics_isap["update_time"].append(t1 - t0)
-            metrics_isap["sort_time"].append(t2 - t1)
-            metrics_isap["sweep_time"].append(t3 - t2)
-            metrics_isap["swap_count"].append(swap_count)
 
             #print("========== Frame 1 ==========")
 
